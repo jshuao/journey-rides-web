@@ -411,3 +411,52 @@ td input, td select { padding: 0.32rem 0.45rem; font-size: 0.88rem; }
 .confirm-inline { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: var(--text); white-space: normal; }
 .confirm-inline .link { margin-left: 0 !important; }
 .card > h2:first-child, .card > div:first-child > h2:first-child { margin-top: 0; }
+
+/* ─────────────────────────────────────────────────────────────
+   Availability
+   ───────────────────────────────────────────────────────────── */
+.month-tabs { margin-bottom: 1rem; flex-wrap: wrap; }
+.tab-note { margin-left: 0.4rem; font-size: 0.72rem; color: var(--faint); font-weight: 400; }
+.card.poll-bar { flex-direction: row; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.85rem 1.1rem; }
+.poll-status { display: flex; align-items: center; gap: 0.7rem; }
+.pre-line { white-space: pre-line; }
+.mini-head { margin: 0.2rem 0 0.5rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip, button.chip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: 0.84rem; font-weight: 500; line-height: 1.2;
+  padding: 0.38rem 0.7rem; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+}
+button.chip { cursor: pointer; }
+.chip.on, button.chip.on { background: var(--primary-soft); border-color: var(--primary-soft-2); color: var(--green-800); }
+button.chip.on:hover:not(:disabled) { background: var(--primary-soft-2); color: var(--green-900); }
+button.chip.off { background: var(--surface-2); color: var(--faint); text-decoration: line-through; }
+button.chip.off:hover:not(:disabled) { background: var(--surface); color: var(--muted); }
+.modal button.chip.off { text-decoration: none; }
+button.chip.spare { border-style: dashed; color: var(--muted); background: var(--surface); }
+button.chip.spare:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+button.chip.ghost { border-color: transparent; background: none; color: var(--primary); }
+button.chip.ghost:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-hover); }
+.chip-note { font-style: normal; font-size: 0.72rem; color: var(--warn-text); font-weight: 400; }
+button.chip-x {
+  padding: 0 0.2rem; margin-right: -0.25rem; border: none; background: none; color: var(--faint);
+  font-size: 1rem; line-height: 1; border-radius: 50%;
+}
+button.chip-x:hover:not(:disabled) { background: none; color: var(--danger); }
+
+.host-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.5rem 1rem; }
+label.host-row { flex-direction: row; align-items: center; gap: 0.75rem; color: var(--text); font-weight: 500; }
+label.host-row > span { min-width: 6.5rem; }
+label.host-row select { flex: 1; }
+
+.avail-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.9rem; }
+.ride-avail { display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1.1rem; }
+.ride-avail.is-short { border-color: var(--warn-border); box-shadow: inset 3px 0 0 #e9a23b, var(--shadow-sm); }
+.ride-avail-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.coverage { display: flex; align-items: center; gap: 0.7rem; }
+.coverage-bar { flex: 1; height: 6px; background: #edf1ef; border-radius: 999px; overflow: hidden; }
+.coverage-bar span { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.25s ease; }
+.ride-avail.is-short .coverage-bar span { background: #e9a23b; }
+.form-card + .month-tabs { margin-top: 1.25rem; }

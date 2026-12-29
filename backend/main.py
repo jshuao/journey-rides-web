@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import bot_client, db
-from .routers import admins, announcements, entries, members, pairings, services, shortfall
+from .routers import admins, announcements, availability, entries, members, pairings, services, shortfall
 from .routers import auth as auth_router
 from .routers import bot as bot_router
 
@@ -57,7 +57,7 @@ async def health():
     return {"ok": True}
 
 
-for module in (auth_router, bot_router, admins, announcements, entries, pairings, shortfall, members, services):
+for module in (auth_router, bot_router, admins, announcements, availability, entries, pairings, shortfall, members, services):
     app.include_router(module.router)
 app.include_router(services.templates_router)
 

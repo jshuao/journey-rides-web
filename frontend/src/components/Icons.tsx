@@ -34,3 +34,6 @@ export const UsersIcon = ({ size }: P) => (
 export const CopyIcon = ({ size }: P) => (
   <svg {...base(size)}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
 )
+export const CalendarIcon = ({ size }: P) => (
+  <svg {...base(size)}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17" /><path d="M8 3v4" /><path d="M16 3v4" /><path d="M8 14h2" /><path d="M14 14h2" /></svg>
+)

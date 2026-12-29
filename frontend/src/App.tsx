@@ -6,6 +6,7 @@ import Admins from './pages/Admins'
 import AnnouncementDetail from './pages/AnnouncementDetail'
 import AnnouncementForm from './pages/AnnouncementForm'
 import Announcements from './pages/Announcements'
+import Availability from './pages/Availability'
 import Login from './pages/Login'
 import Shortfall from './pages/Shortfall'
 
@@ -29,6 +30,8 @@ export default function App() {
         <Route path="announcements/:id" element={<AnnouncementDetail tab="roster" />} />
         <Route path="announcements/:id/pairings" element={<AnnouncementDetail tab="pairings" />} />
         <Route path="announcements/:id/edit" element={<AnnouncementForm key="edit" />} />
+        <Route path="availability" element={<Availability />} />
+        <Route path="availability/:pollId" element={<Availability />} />
         <Route path="admins" element={<Admins />} />
         <Route path="account" element={<Account />} />
       </Route>

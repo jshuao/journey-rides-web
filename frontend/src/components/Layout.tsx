@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useLogout, useMe } from '../auth'
 import BotBanner, { useBotStatus } from './BotBanner'
-import { CarIcon, GaugeIcon, LogoutIcon, MegaphoneIcon, UserIcon, UsersIcon } from './Icons'
+import { CarIcon, GaugeIcon, LogoutIcon, MegaphoneIcon, UserIcon, UsersIcon, CalendarIcon } from './Icons'
 
 export default function Layout() {
   const me = useMe()
@@ -26,6 +26,7 @@ export default function Layout() {
           <nav className="side-nav">
             <NavLink to="/" end><GaugeIcon /> Overview</NavLink>
             <NavLink to="/announcements"><MegaphoneIcon /> Announcements</NavLink>
+            <NavLink to="/availability"><CalendarIcon /> Availability</NavLink>
             <NavLink to="/admins"><UsersIcon /> Admins</NavLink>
             <NavLink to="/account"><UserIcon /> Account</NavLink>
           </nav>

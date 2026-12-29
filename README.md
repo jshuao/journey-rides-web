@@ -51,6 +51,17 @@ The same can be done from the command line (on Railway, from the web service's s
 | `python -m backend.cli activate <username>` | Re-enable a deactivated admin |
 | `python -m backend.cli list` | List admins and their last sign-in |
 
+## Driver availability
+
+The **Availability** page manages the monthly driver polls:
+
+- **Open a month**: pick the month, click dates to skip, and choose who drives each Sunday service. The bot posts the form in each school's channel.
+- Drivers are added by the bot as riders sign up, from those available that day. There's no Assign step. Each ride card shows whether its signups are open, live seats vs riders (orange when short), and who's driving. Click **×** to take a driver off, a dashed **+ name** to put someone available on it now, or **Add someone…** for anyone else.
+- **Close month** locks the Discord form.
+- The drivers table lists who responded, their repeating days and their dates. **Edit** or **Fill in for a driver** sets availability on someone's behalf.
+
+Reads come straight from Postgres. Every change goes through the bot, since each one updates Discord. The bot must be running the version with `driver_recurring` in its schema.
+
 ## Deploying on Railway
 
 Add this repo as a new service in the **same Railway project** as the bot and its Postgres. Railway builds it from the `Dockerfile` and checks `/api/health`.
