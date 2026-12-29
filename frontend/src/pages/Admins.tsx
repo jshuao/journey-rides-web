@@ -74,7 +74,7 @@ export default function Admins() {
       {actionError && <p className="error">{actionError.message}</p>}
 
       {data && (
-        <table className="list admins-table">
+        <table className="list admins-table stack">
           <thead>
             <tr>
               <th>Admin</th>
@@ -89,14 +89,14 @@ export default function Admins() {
               const asking = confirming?.id === a.id ? confirming.action : null
               return (
                 <tr key={a.id} className={a.is_active ? '' : 'inactive'}>
-                  <td>
+                  <td className="cell-title">
                     <div className="admin-name">
                       <span className="avatar small-avatar">{a.username[0].toUpperCase()}</span>
                       <strong>{a.username}</strong>
                       {a.is_you && <span className="badge subtle">You</span>}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {!a.is_active ? (
                       <span className="badge state-closed">Deactivated</span>
                     ) : a.must_change_password ? (
@@ -105,8 +105,8 @@ export default function Admins() {
                       <span className="badge state-sent">Active</span>
                     )}
                   </td>
-                  <td className="muted small">{a.last_login_at ? fmtDateTime(a.last_login_at) : 'Never'}</td>
-                  <td className="muted small">
+                  <td className="muted small" data-label="Last sign-in">{a.last_login_at ? fmtDateTime(a.last_login_at) : 'Never'}</td>
+                  <td className="muted small" data-label="Added">
                     {fmtDateTime(a.created_at).split(',').slice(0, 2).join(',')}
                     {a.created_by && <> · by {a.created_by}</>}
                   </td>

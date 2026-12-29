@@ -424,7 +424,7 @@ function PollView({ pollId }: { pollId: string }) {
       {schoolDrivers.length === 0 ? (
         <p className="muted">Nobody from {school} has filled in the form yet.</p>
       ) : (
-        <table className="list">
+        <table className="list stack">
           <thead>
             <tr>
               <th>Driver</th>
@@ -436,7 +436,7 @@ function PollView({ pollId }: { pollId: string }) {
           <tbody>
             {schoolDrivers.map((d) => (
               <tr key={d.user_id}>
-                <td>
+                <td className="cell-title">
                   <strong>{d.display_name}</strong>
                   {d.recurring.map((t) => (
                     <span key={t} className="badge subtle" title="Pre-ticked in each new month">
@@ -445,10 +445,10 @@ function PollView({ pollId }: { pollId: string }) {
                   ))}
                   {!d.in_server && <span className="badge state-closed">left server</span>}
                 </td>
-                <td className="small">
+                <td className="small wide" data-label="Available">
                   {d.available.length ? d.available.map((k) => fmtRide(k.split('|')[0])).join(', ') : <span className="muted">none</span>}
                 </td>
-                <td className="num">{d.assigned.length}</td>
+                <td className="num" data-label="Driving">{d.assigned.length}</td>
                 <td className="row-actions">
                   {!closed && <button className="link" onClick={() => setEditing(d)}>Edit</button>}
                 </td>

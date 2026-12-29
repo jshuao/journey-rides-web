@@ -75,5 +75,9 @@ async def spa(path: str):
         raise HTTPException(404, "Frontend not built. Run `npm run build` in frontend/, or use the Vite dev server.")
     candidate = (FRONTEND_DIST / path).resolve()
     if path and candidate.is_file() and candidate.is_relative_to(FRONTEND_DIST):
+        # Vite puts a content hash in every asset name, so those never change
+        if path.startswith("assets/"):
+            return FileResponse(candidate, headers={"Cache-Control": "public, max-age=31536000, immutable"})
         return FileResponse(candidate)
-    return FileResponse(index)
+    # Always re-check index.html so phones pick up a new deploy right away
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})

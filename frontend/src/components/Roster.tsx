@@ -71,7 +71,7 @@ function EntryTable(props: {
   if (rows.length === 0) return <p className="empty">Nobody yet.</p>
   const isDriver = rows[0].role === 'driver'
   return (
-    <table className="list roster">
+    <table className="list roster stack">
       <thead>
         <tr>
           <th>Name</th>
@@ -143,25 +143,25 @@ function EntryRow({ entry, announcement, asksFR, names, botDown, onResult }: {
   if (editing) {
     return (
       <tr className="editing">
-        <td>{entry.name}</td>
-        <td>
+        <td className="cell-title">{entry.name}</td>
+        <td data-label="School">
           <select value={draft.school} onChange={(e) => setDraft({ ...draft, school: e.target.value as School })}>
             {SCHOOLS.map((s) => <option key={s}>{s}</option>)}
           </select>
         </td>
         {isDriver && (
-          <td className="num">
+          <td className="num" data-label="Seats">
             <input className="tiny" type="number" min={1} value={draft.seats} onChange={(e) => setDraft({ ...draft, seats: e.target.value })} />
           </td>
         )}
-        <td><input className="small-input" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} placeholder="10 digits" /></td>
-        <td><input value={draft.info} maxLength={130} onChange={(e) => setDraft({ ...draft, info: e.target.value })} /></td>
+        <td data-label="Phone"><input className="small-input" type="tel" inputMode="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} placeholder="10 digits" /></td>
+        <td data-label="Info"><input value={draft.info} maxLength={130} onChange={(e) => setDraft({ ...draft, info: e.target.value })} /></td>
         {asksFR && (
-          <td>
+          <td data-label="After service">
             <AfterServiceSelect value={draft.after_service} onChange={(v) => setDraft({ ...draft, after_service: v })} />
           </td>
         )}
-        {!isDriver && <td>{entry.driver_id ? names[entry.driver_id] : '—'}</td>}
+        {!isDriver && <td data-label="Driver">{entry.driver_id ? names[entry.driver_id] : '—'}</td>}
         <td className="row-actions">
           <button onClick={() => save.mutate()} disabled={save.isPending}>Save</button>
           <button className="link" onClick={() => { setEditing(false); setDraft(draftFrom(entry)); save.reset() }}>Cancel</button>
@@ -173,17 +173,17 @@ function EntryRow({ entry, announcement, asksFR, names, botDown, onResult }: {
 
   return (
     <tr>
-      <td>
+      <td className="cell-title">
         {entry.name}
         {entry.auto_assigned && <span className="badge subtle" title="Added from the availability schedule">scheduled</span>}
         {!entry.in_server && <span className="badge warn-badge">left server</span>}
       </td>
-      <td>{entry.school}</td>
-      {isDriver && <td className="num">{entry.seats ? entry.seats : <span className="warn">TBD</span>}</td>}
-      <td>{entry.phone || <span className="muted">—</span>}</td>
-      <td className="info-cell">{entry.info || ''}</td>
-      {asksFR && <td>{entry.after_service ? AFTER_SERVICE_LABELS[entry.after_service] : '—'}</td>}
-      {!isDriver && <td>{entry.driver_id ? names[entry.driver_id] ?? '—' : <span className="muted">unpaired</span>}</td>}
+      <td data-label="School">{entry.school}</td>
+      {isDriver && <td className="num" data-label="Seats">{entry.seats ? entry.seats : <span className="warn">TBD</span>}</td>}
+      <td data-label="Phone">{entry.phone ? <a href={`tel:${entry.phone}`} className="phone-link">{entry.phone}</a> : <span className="muted">—</span>}</td>
+      <td className="info-cell" data-label="Info">{entry.info || ''}</td>
+      {asksFR && <td data-label="After service">{entry.after_service ? AFTER_SERVICE_LABELS[entry.after_service] : '—'}</td>}
+      {!isDriver && <td data-label="Driver">{entry.driver_id ? names[entry.driver_id] ?? '—' : <span className="muted">unpaired</span>}</td>}
       <td className="row-actions">
         <button className="link" onClick={() => setEditing(true)} disabled={botDown}>Edit</button>
         <button className="link danger-link" onClick={confirmRemove} disabled={botDown || remove.isPending}>Remove</button>
@@ -320,14 +320,14 @@ function AddPerson({ announcement, existing, onDone }: {
             {role === 'driver' && (
               <label>
                 Seats (optional)
-                <input type="number" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} placeholder="Not known yet" />
+                <input type="number" inputMode="numeric" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} placeholder="Not known yet" />
               </label>
             )}
           </div>
           <div className="row">
             <label>
               Phone (optional)
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10 digits, no dashes" />
+              <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10 digits, no dashes" />
             </label>
             <label>
               Info (optional)
