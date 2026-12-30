@@ -472,7 +472,11 @@ button.danger-solid:hover:not(:disabled) { background: #912018; color: #fff; }
 .poc-picker { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1; min-width: 0; }
 .poc-picker select { max-width: 100%; }
 .poc-picker > input { flex: 1; min-width: 12rem; }
-.add-week .poc-picker { flex-direction: column; align-items: stretch; }
+.poc-picker.stacked { flex: 1 1 0%; min-width: 12rem; flex-direction: column; align-items: stretch; gap: 0.35rem; }
+.poc-picker.stacked select { width: 100%; }
+/* Date inputs render taller than selects; keep the Add a week fields even */
+.add-week input, .add-week select { height: 2.62rem; box-sizing: border-box; }
+.poc-picker.stacked > input { flex: none; }
 .admin-names { display: inline-flex; flex-direction: column; line-height: 1.25; }
 label.grow { flex: 1; min-width: 12rem; }
 

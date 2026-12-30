@@ -1,5 +1,6 @@
-"""The three announcement sections: Friday PM and Sunday Service (weekly series
-of open / reminder / recap posts), and Special Events.
+"""The three announcement sections: Friday PM, Sunday Service and Special
+Events. Each has a weekly series of open / reminder / recap posts (Special
+Events: Upper Room on Saturdays) plus any one-off announcements.
 
 Reads, settings and templates go straight to Postgres (no Discord side
 effects; the bot reads them when it builds a week). Anything that creates,
@@ -23,9 +24,11 @@ router = APIRouter(prefix="/api/services", tags=["services"])
 templates_router = APIRouter(prefix="/api/templates", tags=["templates"])
 
 EASTERN = ZoneInfo("America/New_York")
-SECTIONS = {"F": ("F",), "S": ("SJ", "SC")}
+SECTIONS = {"F": ("F",), "S": ("SJ", "SC"), "E": ("UR",)}
 SLOTS = ("open", "reminder", "recap")
-TYPE_LABELS = {"F": "Friday Prayer Room", "SJ": "Sunday Joint Service", "SC": "Sunday College Service"}
+TYPE_LABELS = {
+    "F": "Friday Prayer Room", "SJ": "Sunday Joint Service", "SC": "Sunday College Service", "UR": "Upper Room",
+}
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 POST_COLUMNS = """
@@ -61,18 +64,6 @@ async def _templates(types) -> dict:
 # ─────────────────────────────────────────────────────────────
 @router.get("/{section}")
 async def get_section(section: str, _: Admin = Depends(current_admin)):
-    if section == "E":
-        posts = await fetchall(
-            f"""
-            SELECT {POST_COLUMNS} FROM announcements a
-            WHERE a.service_week_id IS NULL
-              AND (a.content_category = 'E' OR a.content_category IS NULL)
-              AND (a.state <> 'closed' OR a.end_at > NOW() - INTERVAL '30 days')
-            ORDER BY (a.state = 'closed'), a.send_at
-            """
-        )
-        return {"section": "E", "posts": [to_json(p) for p in posts]}
-
     if section not in SECTIONS:
         raise HTTPException(404, "Unknown section.")
 
@@ -97,11 +88,14 @@ async def get_section(section: str, _: Admin = Depends(current_admin)):
     for p in posts:
         by_week.setdefault(p["service_week_id"], []).append(to_json(p))
 
+    # One-off posts in this section. Special Events also lists plain
+    # announcements (no category), as it always has.
     others = await fetchall(
         f"""
         SELECT {POST_COLUMNS} FROM announcements a
-        WHERE a.service_week_id IS NULL AND a.content_category = $1
-          AND (a.state <> 'closed' OR a.end_at > NOW() - INTERVAL '14 days')
+        WHERE a.service_week_id IS NULL
+          AND (a.content_category = $1 OR ($1 = 'E' AND a.content_category IS NULL))
+          AND (a.state <> 'closed' OR a.end_at > NOW() - (CASE WHEN $1 = 'E' THEN 30 ELSE 14 END) * INTERVAL '1 day')
         ORDER BY (a.state = 'closed'), a.send_at
         """,
         section,

@@ -9,12 +9,12 @@ import PocPicker from '../components/PocPicker'
 import PreviewThemeToggle from '../components/PreviewTheme'
 import TemplateCard from '../components/TemplateCard'
 import { fmtDate } from '../format'
-import type { EventsData, Post, SectionData, ServiceType, Slot, Week } from '../types'
+import type { Post, SectionData, ServiceType, Slot, Week } from '../types'
 
 const SECTIONS = {
   friday: { code: 'F', title: 'Friday PM', rideWeekday: 5 },
   sunday: { code: 'S', title: 'Sunday Service', rideWeekday: 0 },
-  events: { code: 'E', title: 'Special Events', rideWeekday: 0 },
+  events: { code: 'E', title: 'Special Events', rideWeekday: 6 },
 } as const
 type SectionKey = keyof typeof SECTIONS
 
@@ -42,7 +42,7 @@ export default function Announcements() {
           <NavLink key={k} to={`/announcements/${k}`} className="tab">{SECTIONS[k].title}</NavLink>
         ))}
       </div>
-      {key === 'events' ? <EventsSection /> : <ServiceSection key={key} sectionKey={key} />}
+      <ServiceSection key={key} sectionKey={key} />
     </section>
   )
 }
@@ -50,8 +50,9 @@ export default function Announcements() {
 // ─────────────────────────────────────────────────────────────
 // Friday PM / Sunday Service
 // ─────────────────────────────────────────────────────────────
-function ServiceSection({ sectionKey }: { sectionKey: 'friday' | 'sunday' }) {
+function ServiceSection({ sectionKey }: { sectionKey: SectionKey }) {
   const meta = SECTIONS[sectionKey]
+  const isEvents = meta.code === 'E'
   const qc = useQueryClient()
   const [showPast, setShowPast] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
@@ -81,7 +82,7 @@ function ServiceSection({ sectionKey }: { sectionKey: 'friday' | 'sunday' }) {
       <div className="weekly-bar card">
         <div>
           <strong>
-            Post every week automatically{' '}
+            {isEvents ? `Post ${defaultLabel} every week automatically` : 'Post every week automatically'}{' '}
             <span className={`badge ${enabled ? 'state-sent' : 'state-scheduled'}`}>{enabled ? 'On' : 'Off'}</span>
           </strong>
           <p className="muted small">
@@ -130,7 +131,20 @@ function ServiceSection({ sectionKey }: { sectionKey: 'friday' | 'sunday' }) {
       )}
       {upcoming.map((w) => <WeekBlock key={w.id} week={w} data={data} />)}
 
-      {data.others.length > 0 && (
+      {isEvents ? (
+        <>
+          <div className="section-head">
+            <h2>One-off events and announcements</h2>
+            <Link className="button" to="/announcements/new?category=E">New announcement</Link>
+          </div>
+          {data.others.length === 0 && <p className="empty">No one-off events or announcements.</p>}
+          <div className="post-grid">
+            {data.others.map((p) => (
+              <DiscordPost key={p.id} post={p} label={p.content_category === 'E' ? 'Special event' : 'Announcement'} footer={<PostLinks post={p} />} />
+            ))}
+          </div>
+        </>
+      ) : data.others.length > 0 && (
         <>
           <h2>Other {meta.title} announcements</h2>
           <div className="post-grid">
@@ -292,7 +306,8 @@ function AddWeek({ data, onDone }: { data: SectionData; onDone: () => void }) {
   const [type, setType] = useState<ServiceType>(data.settings.default_type)
   const [rideDate, setRideDate] = useState('')
   const [poc, setPoc] = useState('')
-  const weekday = data.section === 'F' ? 5 : 0
+  const weekday = { F: 5, S: 0, E: 6 }[data.section]
+  const dayName = { F: 'Friday', S: 'Sunday', E: 'Saturday' }[data.section]
 
   const create = useMutation({
     mutationFn: () => api('/api/services/weeks', 'POST', { type, ride_date: rideDate, poc }),
@@ -306,7 +321,7 @@ function AddWeek({ data, onDone }: { data: SectionData; onDone: () => void }) {
   let problem: string | null = null
   if (rideDate) {
     const [y, m, d] = rideDate.split('-').map(Number)
-    if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== weekday) problem = `Pick a ${weekday === 5 ? 'Friday' : 'Sunday'}.`
+    if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== weekday) problem = `Pick a ${dayName}.`
   }
 
   return (
@@ -330,7 +345,7 @@ function AddWeek({ data, onDone }: { data: SectionData; onDone: () => void }) {
             </select>
           </label>
         )}
-        <PocPicker value={poc} onChange={setPoc} label="Onsite POC (optional)" />
+        <PocPicker value={poc} onChange={setPoc} label="Onsite POC (optional)" stacked />
       </div>
       {problem && <p className="error small">{problem}</p>}
       {create.error && <p className="error small">{create.error.message}</p>}
@@ -339,33 +354,6 @@ function AddWeek({ data, onDone }: { data: SectionData; onDone: () => void }) {
         <button type="button" className="link" onClick={onDone}>Cancel</button>
       </div>
     </form>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────
-// Special events (and plain announcements)
-// ─────────────────────────────────────────────────────────────
-function EventsSection() {
-  const { data, isPending, error } = useQuery({
-    queryKey: ['section', 'E'],
-    queryFn: () => api<EventsData>('/api/services/E'),
-  })
-
-  return (
-    <div>
-      <div className="section-head">
-        <p className="muted">Special events and other one-off announcements. Edit any post right on its preview.</p>
-        <Link className="button" to="/announcements/new?category=E">New announcement</Link>
-      </div>
-      {isPending && <p className="muted">Loading…</p>}
-      {error && <p className="error">{error.message}</p>}
-      {data && data.posts.length === 0 && <p className="empty">No special events or other announcements.</p>}
-      {data && (
-        <div className="post-grid">
-          {data.posts.map((p) => <DiscordPost key={p.id} post={p} label={p.content_category === 'E' ? 'Special event' : 'Announcement'} footer={<PostLinks post={p} />} />)}
-        </div>
-      )}
-    </div>
   )
 }
 

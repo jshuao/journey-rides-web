@@ -11,10 +11,12 @@ export function usePocs() {
 }
 
 /** Choose the on-site POC from admins who have a phone number, or type one in. */
-export default function PocPicker({ value, onChange, label = 'Onsite POC' }: {
+export default function PocPicker({ value, onChange, label = 'Onsite POC', stacked = false }: {
   value: string
   onChange: (v: string) => void
   label?: string
+  /** Label above the dropdown, like the other fields in a form row */
+  stacked?: boolean
 }) {
   const pocs = usePocs()
   const options = pocs.data ?? []
@@ -24,8 +26,8 @@ export default function PocPicker({ value, onChange, label = 'Onsite POC' }: {
   const selected = other ? OTHER : value
 
   return (
-    <div className="poc-picker">
-      <label className="inline-label">
+    <div className={`poc-picker ${stacked ? 'stacked' : ''}`}>
+      <label className={stacked ? undefined : 'inline-label'}>
         {label}
         <select
           value={selected}

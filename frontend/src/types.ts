@@ -81,7 +81,7 @@ export type Member = {
 }
 
 export type Slot = 'open' | 'reminder' | 'recap'
-export type ServiceType = 'F' | 'SJ' | 'SC'
+export type ServiceType = 'F' | 'SJ' | 'SC' | 'UR'
 
 export type Post = {
   id: string
@@ -105,7 +105,7 @@ export type Post = {
 
 export type Week = {
   id: string
-  section: 'F' | 'S'
+  section: 'F' | 'S' | 'E'
   ride_date: string
   ride_date_text: string
   type: ServiceType
@@ -130,7 +130,7 @@ export type Template = {
 }
 
 export type SectionData = {
-  section: 'F' | 'S'
+  section: 'F' | 'S' | 'E'
   settings: { enabled: boolean; default_type: ServiceType }
   types: { type: ServiceType; label: string }[]
   today: string
@@ -139,4 +139,3 @@ export type SectionData = {
   templates: Record<string, Record<Slot, Template>>
 }
 
-export type EventsData = { section: 'E'; posts: Post[] }
