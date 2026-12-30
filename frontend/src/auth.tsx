@@ -3,7 +3,14 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { api, ApiError } from './api'
 
-export type Me = { username: string; must_change_password: boolean }
+export type Me = {
+  id: number
+  username: string
+  must_change_password: boolean
+  display_name: string | null
+  phone: string | null
+  is_poc: boolean
+}
 
 export function useMe() {
   return useQuery({

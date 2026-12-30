@@ -456,9 +456,52 @@ label.host-row select { flex: 1; }
    ───────────────────────────────────────────────────────────── */
 .phone-link { color: inherit; text-decoration: none; }
 
+
+/* ── cancel / delete ───────────────────────────────────── */
+.badge.state-cancelled { background: var(--danger-soft); color: var(--danger); margin-left: 0; }
+button.danger-solid { background: var(--danger); color: #fff; }
+button.danger-solid:hover:not(:disabled) { background: #912018; color: #fff; }
+.post-card.cancelled { border-color: #f1c7c3; }
+.post-card.cancelled .dc-message { opacity: 0.8; }
+.post-head .icon-button { color: var(--faint); padding: 0.3rem; }
+.post-head .icon-button:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.cancelled-notice { background: var(--danger-soft); border-color: #f1c7c3; color: var(--danger); cursor: default; }
+.card + .card.narrow, .card.narrow + .card.narrow { margin-top: 1rem; }
+
+/* ── POC picker ────────────────────────────────────────── */
+.poc-picker { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex: 1; min-width: 0; }
+.poc-picker select { max-width: 100%; }
+.poc-picker > input { flex: 1; min-width: 12rem; }
+.add-week .poc-picker { flex-direction: column; align-items: stretch; }
+.admin-names { display: inline-flex; flex-direction: column; line-height: 1.25; }
+label.grow { flex: 1; min-width: 12rem; }
+
+/* ── Discord preview theme switch ──────────────────────── */
+.preview-theme { display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: #e9eeeb; border-radius: 9px; }
+.seg button {
+  background: none; color: var(--muted); box-shadow: none; padding: 0.3rem 0.65rem; font-size: 0.82rem; border-radius: 7px; gap: 0.3rem;
+}
+.seg button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.6); color: var(--text); }
+.seg button.on, .seg button.on:hover:not(:disabled) { background: var(--surface); color: var(--green-800); box-shadow: var(--shadow-sm); }
+
+/* Discord's light theme */
+[data-preview='light'] .dc-message { background: #ffffff; color: #313338; border: 1px solid #e3e5e8; }
+[data-preview='light'] .dc-name, [data-preview='light'] .dc-message .dc-title-input { color: #060607; }
+[data-preview='light'] .dc-time, [data-preview='light'] .dc-message .dc-inline-time { color: #5c5e66; }
+[data-preview='light'] .dc-message .dc-main > .dc-inline-time { color: #313338; }
+[data-preview='light'] .dc-message input:hover, [data-preview='light'] .dc-message textarea:hover,
+[data-preview='light'] .dc-message select:hover { background: #f2f3f5; border-color: #d4d7dc; }
+[data-preview='light'] .dc-message input:focus, [data-preview='light'] .dc-message textarea:focus,
+[data-preview='light'] .dc-message select:focus { background: #ebedef; border-color: #5865f2; }
+[data-preview='light'] .dc-message .dc-inline-time input, [data-preview='light'] .dc-message .dc-inline-time select { color-scheme: light; }
+[data-preview='light'] .dc-btn.success { background: #248046; }
+
 /* Touch screens can't hover: show which Discord-preview fields are editable */
 @media (hover: none) {
   .dc-message input, .dc-message textarea, .dc-message select { background: #383a40; border-color: #4e5058; }
+  [data-preview='light'] .dc-message input, [data-preview='light'] .dc-message textarea,
+  [data-preview='light'] .dc-message select { background: #f2f3f5; border-color: #d4d7dc; }
 }
 
 @media (max-width: 760px) {

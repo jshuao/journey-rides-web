@@ -60,6 +60,7 @@ async def health():
 for module in (auth_router, bot_router, admins, announcements, availability, entries, pairings, shortfall, members, services):
     app.include_router(module.router)
 app.include_router(services.templates_router)
+app.include_router(admins.pocs_router)
 
 
 # ─────────────────────────────────────────────────────────────

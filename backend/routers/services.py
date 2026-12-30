@@ -30,7 +30,7 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 POST_COLUMNS = """
     a.id, a.title, a.content, a.content_category, a.state, a.reactable, a.send_at, a.end_at,
-    a.ride_date, a.series_slot, a.service_week_id,
+    a.ride_date, a.series_slot, a.service_week_id, a.cancelled_at, a.cancelled_by, a.cancel_reason,
     (SELECT COUNT(*) FROM ride_entries e WHERE e.announcement_id = a.id AND e.role = 'driver') AS drivers,
     (SELECT COUNT(*) FROM ride_entries e WHERE e.announcement_id = a.id AND e.role = 'rider') AS riders,
     (SELECT COALESCE(SUM(e.seats), 0) FROM ride_entries e WHERE e.announcement_id = a.id AND e.role = 'driver') AS seats
@@ -169,6 +169,12 @@ async def edit_week(week_id: UUID, body: dict = Body(...), admin: Admin = Depend
 @router.post("/weeks/{week_id}/skip")
 async def skip_week(week_id: UUID, admin: Admin = Depends(current_admin)):
     return await bot_client.call("POST", f"/weeks/{week_id}/skip", admin.username)
+
+
+@router.post("/weeks/{week_id}/cancel")
+async def cancel_week(week_id: UUID, body: dict = Body(default={}), admin: Admin = Depends(current_admin)):
+    payload = {k: v for k, v in body.items() if k in ("reason", "notify")}
+    return await bot_client.call("POST", f"/weeks/{week_id}/cancel", admin.username, payload)
 
 
 @router.post("/weeks/{week_id}/restore")

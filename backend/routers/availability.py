@@ -63,7 +63,8 @@ async def get_poll(poll_id: str, _: Admin = Depends(current_admin)):
     live = {}
     for r in await fetchall(
         """
-        SELECT a.ride_date, a.content_category AS ride_type, a.state, e.school,
+        SELECT a.ride_date, a.content_category AS ride_type,
+               CASE WHEN a.cancelled_at IS NOT NULL THEN 'cancelled' ELSE a.state END AS state, e.school,
                COUNT(*) FILTER (WHERE e.role = 'rider') AS riders,
                -- same rule as the bot's top-up: unknown seats count as 4
                COALESCE(SUM(CASE WHEN e.seats > 0 THEN e.seats ELSE 4 END) FILTER (WHERE e.role = 'driver'), 0) AS seats
@@ -72,7 +73,7 @@ async def get_poll(poll_id: str, _: Admin = Depends(current_admin)):
           ON o.poll_id = $1 AND o.ride_date = a.ride_date AND o.ride_type = a.content_category
         LEFT JOIN ride_entries e ON e.announcement_id = a.id
         WHERE a.reactable AND a.state IN ('sent', 'closed')
-        GROUP BY a.id, a.ride_date, a.content_category, a.state, e.school
+        GROUP BY a.id, a.ride_date, a.content_category, a.state, a.cancelled_at, e.school
         """,
         pid,
     ):

@@ -3,7 +3,10 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { api } from '../api'
 import { useBotStatus } from '../components/BotBanner'
+import CancelRide from '../components/CancelRide'
 import DiscordPost from '../components/DiscordPost'
+import PocPicker from '../components/PocPicker'
+import PreviewThemeToggle from '../components/PreviewTheme'
 import TemplateCard from '../components/TemplateCard'
 import { fmtDate } from '../format'
 import type { EventsData, Post, SectionData, ServiceType, Slot, Week } from '../types'
@@ -27,9 +30,12 @@ export default function Announcements() {
 
   return (
     <section>
-      <header className="page-title">
-        <h1>Announcements</h1>
-        <p>Everything here looks the way it will in Discord. Click any text to edit it.</p>
+      <header className="page-title page-title-row">
+        <div>
+          <h1>Announcements</h1>
+          <p>Everything here looks the way it will in Discord. Click any text to edit it.</p>
+        </div>
+        <PreviewThemeToggle />
       </header>
       <div className="tabs big-tabs">
         {(Object.keys(SECTIONS) as SectionKey[]).map((k) => (
@@ -184,23 +190,21 @@ function WeekBlock({ week, data, past }: { week: Week; data: SectionData; past?:
       refresh()
     },
   })
-  const skip = useMutation({
-    mutationFn: () => api(`/api/services/weeks/${week.id}/${week.status === 'skipped' ? 'restore' : 'skip'}`, 'POST'),
-    onSuccess: refresh,
+  const restore = useMutation({
+    mutationFn: () => api(`/api/services/weeks/${week.id}/restore`, 'POST'),
+    onSuccess: () => {
+      setNotice(null)
+      refresh()
+    },
   })
+  const [cancelling, setCancelling] = useState(false)
 
   const anyPosted = week.posts.some((p) => p.state !== 'scheduled')
   const open = week.posts.find((p) => p.series_slot === 'open')
-  const error = edit.error || skip.error
-  const pocMissing = !week.poc && week.status === 'active' && !past
-
-  const confirmSkip = () => {
-    if (week.status === 'skipped') return skip.mutate()
-    const msg = anyPosted
-      ? 'Skip the rest of this week? Posts that haven\'t gone out yet are cancelled; ones already posted stay.'
-      : 'Skip this week? Its posts are cancelled and the weekly automation won\'t recreate them.'
-    if (window.confirm(msg)) skip.mutate()
-  }
+  const cancelled = week.posts.some((p) => p.cancelled_at)
+  const live = week.status === 'active' && !cancelled
+  const error = edit.error || restore.error
+  const pocMissing = !week.poc && live && !past
 
   return (
     <div className={`week card ${week.status === 'skipped' ? 'skipped' : ''}`}>
@@ -223,22 +227,38 @@ function WeekBlock({ week, data, past }: { week: Week; data: SectionData; past?:
             ) : (
               <span>{week.label}</span>
             )}
-            {week.status === 'skipped' && <span className="badge warn-badge">Skipped</span>}
+            {cancelled ? (
+              <span className="badge state-cancelled">Ride cancelled</span>
+            ) : week.status === 'skipped' && <span className="badge warn-badge">{anyPosted ? 'Skipped' : 'Cancelled before posting'}</span>}
             <span className="muted small">{week.created_by === 'auto' ? 'Created automatically' : `Created by ${week.created_by}`}</span>
           </div>
         </div>
         <div className="actions">
           {open && <Link className="button secondary" to={`/announcements/${open.id}`}>Roster ({open.drivers} drivers · {open.riders} riders)</Link>}
           {open && <Link className="button secondary" to={`/announcements/${open.id}/pairings`}>Pairings</Link>}
-          {!past && (
-            <button className="secondary" onClick={confirmSkip} disabled={skip.isPending || botDown}>
-              {week.status === 'skipped' ? 'Restore week' : 'Skip week'}
-            </button>
+          {!past && live && (
+            <button className="danger" onClick={() => setCancelling(true)} disabled={botDown}>Cancel ride</button>
+          )}
+          {!past && week.status === 'skipped' && !cancelled && (
+            <button className="secondary" onClick={() => restore.mutate()} disabled={restore.isPending || botDown}>Restore week</button>
           )}
         </div>
       </div>
+      {cancelling && (
+        <CancelRide
+          what={`${fmtDate(week.ride_date)} ${week.label}`}
+          path={`/api/services/weeks/${week.id}/cancel`}
+          posted={anyPosted}
+          signups={open ? open.drivers + open.riders : 0}
+          onClose={() => setCancelling(false)}
+          onDone={(m) => {
+            setCancelling(false)
+            setNotice(m)
+          }}
+        />
+      )}
 
-      {week.status === 'active' && !past && (
+      {live && !past && (
         <form
           className={`poc-row ${pocMissing ? 'missing' : ''}`}
           onSubmit={(e: FormEvent) => {
@@ -246,19 +266,16 @@ function WeekBlock({ week, data, past }: { week: Week; data: SectionData; past?:
             edit.mutate({ poc })
           }}
         >
-          <label className="inline-label">
-            Onsite POC
-            <input value={poc} onChange={(e) => setPoc(e.target.value)} placeholder="Name, phone" />
-          </label>
+          <PocPicker value={poc} onChange={setPoc} />
           <button type="submit" disabled={edit.isPending || botDown || poc === (week.poc ?? '')}>Save POC</button>
           {pocMissing && <span className="warn small">Not set yet: the posts say "Onsite POC: TBD".</span>}
         </form>
       )}
-      {notice && <p className="notice warn-notice" onClick={() => setNotice(null)}>{notice}</p>}
+      {notice && <p className="notice" onClick={() => setNotice(null)}>{notice}</p>}
       {error && <p className="error">{error.message}</p>}
 
       {week.posts.length === 0 ? (
-        <p className="empty">No posts{week.status === 'skipped' ? ' (skipped)' : ''}.</p>
+        <p className="empty">No posts{week.status === 'skipped' ? ' (cancelled before posting)' : ''}.</p>
       ) : (
         <div className="post-grid">
           {week.posts.map((p) => (
@@ -313,10 +330,7 @@ function AddWeek({ data, onDone }: { data: SectionData; onDone: () => void }) {
             </select>
           </label>
         )}
-        <label>
-          Onsite POC (optional)
-          <input value={poc} onChange={(e) => setPoc(e.target.value)} placeholder="Name, phone" />
-        </label>
+        <PocPicker value={poc} onChange={setPoc} label="Onsite POC (optional)" />
       </div>
       {problem && <p className="error small">{problem}</p>}
       {create.error && <p className="error small">{create.error.message}</p>}
@@ -356,13 +370,36 @@ function EventsSection() {
 }
 
 function PostLinks({ post }: { post: Post }) {
+  const bot = useBotStatus()
+  const botDown = !!bot.data && !(bot.data.online && bot.data.discord_ready)
+  const [cancelling, setCancelling] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   return (
-    <div className="actions">
-      {post.ride_date && <span className="muted small">Ride {fmtDate(post.ride_date)}</span>}
-      <Link to={`/announcements/${post.id}`} className="small">
-        {post.reactable ? `Roster (${post.drivers} drivers · ${post.riders} riders)` : 'Details'}
-      </Link>
-      {post.reactable && <Link to={`/announcements/${post.id}/pairings`} className="small">Pairings</Link>}
-    </div>
+    <>
+      <div className="actions">
+        {post.ride_date && <span className="muted small">Ride {fmtDate(post.ride_date)}</span>}
+        <Link to={`/announcements/${post.id}`} className="small">
+          {post.reactable ? `Roster (${post.drivers} drivers · ${post.riders} riders)` : 'Details'}
+        </Link>
+        {post.reactable && <Link to={`/announcements/${post.id}/pairings`} className="small">Pairings</Link>}
+        {post.reactable && !post.cancelled_at && (
+          <button className="link danger-link small" disabled={botDown} onClick={() => setCancelling(true)}>Cancel ride</button>
+        )}
+      </div>
+      {notice && <p className="notice small" onClick={() => setNotice(null)}>{notice}</p>}
+      {cancelling && (
+        <CancelRide
+          what={`"${post.title}"`}
+          path={`/api/announcements/${post.id}/cancel`}
+          posted={post.state !== 'scheduled'}
+          signups={post.drivers + post.riders}
+          onClose={() => setCancelling(false)}
+          onDone={(m) => {
+            setCancelling(false)
+            setNotice(m)
+          }}
+        />
+      )}
+    </>
   )
 }

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useBotStatus } from '../components/BotBanner'
+import CancelRide from '../components/CancelRide'
+import { deleteMessage } from '../components/DiscordPost'
 import Pairings from '../components/Pairings'
 import Roster from '../components/Roster'
 import { sectionPath } from './Announcements'
@@ -17,6 +19,7 @@ export default function AnnouncementDetail({ tab }: { tab: 'roster' | 'pairings'
   const botDown = !!bot.data && !(bot.data.online && bot.data.discord_ready)
   const [notice, setNotice] = useState<string | null>(null)
   const [showBody, setShowBody] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
 
   const ann = useQuery({
     queryKey: ['announcement', id],
@@ -61,12 +64,9 @@ export default function AnnouncementDetail({ tab }: { tab: 'roster' | 'pairings'
   const actionError = close.error || resync.error || remove.error
 
   const confirmDelete = () => {
-    const msg =
-      a.state === 'scheduled'
-        ? `Unschedule "${a.title}"? It won't be posted.`
-        : `Delete "${a.title}"? This removes the Discord post, its dashboard and every signup. It can't be undone.`
-    if (window.confirm(msg)) remove.mutate()
+    if (window.confirm(deleteMessage(a))) remove.mutate()
   }
+  const cancelled = !!a.cancelled_at
 
   return (
     <section>
@@ -75,7 +75,11 @@ export default function AnnouncementDetail({ tab }: { tab: 'roster' | 'pairings'
         <div>
           <h1>{a.title}</h1>
           <div className="meta">
-            <span className={`badge state-${a.state}`}>{STATE_LABELS[a.state]}</span>
+            {cancelled ? (
+              <span className="badge state-cancelled">Cancelled</span>
+            ) : (
+              <span className={`badge state-${a.state}`}>{STATE_LABELS[a.state]}</span>
+            )}
             <span>{a.reactable ? categoryLabel(a.content_category) : 'No signups'}</span>
             {a.ride_date && <span>· Ride {fmtDate(a.ride_date)}</span>}
           </div>
@@ -86,7 +90,10 @@ export default function AnnouncementDetail({ tab }: { tab: 'roster' | 'pairings'
         </div>
         <div className="actions">
           <Link className="button secondary" to={`/announcements/${id}/edit`}>Edit</Link>
-          {a.state === 'sent' && a.reactable && (
+          {a.reactable && !cancelled && (
+            <button className="secondary" disabled={botDown} onClick={() => setCancelling(true)}>Cancel ride</button>
+          )}
+          {a.state === 'sent' && a.reactable && !cancelled && (
             <button
               className="secondary"
               disabled={botDown || close.isPending}
@@ -101,10 +108,33 @@ export default function AnnouncementDetail({ tab }: { tab: 'roster' | 'pairings'
             </button>
           )}
           <button className="danger" disabled={botDown || remove.isPending} onClick={confirmDelete}>
-            {a.state === 'scheduled' ? 'Unschedule' : 'Delete'}
+            Delete
           </button>
         </div>
       </div>
+
+      {cancelled && (
+        <p className="notice cancelled-notice">
+          ❌ This ride was cancelled{a.cancelled_by ? ` by ${a.cancelled_by}` : ''}{a.cancelled_at ? ` on ${fmtDateTime(a.cancelled_at)}` : ''}.
+          {a.cancel_reason ? ` Reason: ${a.cancel_reason}` : ''} The roster below is kept for reference.
+        </p>
+      )}
+      {cancelling && (
+        <CancelRide
+          what={`"${a.title}"`}
+          path={a.service_week_id ? `/api/services/weeks/${a.service_week_id}/cancel` : `/api/announcements/${id}/cancel`}
+          posted={a.state !== 'scheduled'}
+          signups={entries.data?.length ?? 0}
+          onClose={() => setCancelling(false)}
+          onDone={(m) => {
+            setCancelling(false)
+            setNotice(m)
+            refresh()
+            qc.invalidateQueries({ queryKey: ['entries', id] })
+            if (a.state === 'scheduled') navigate(sectionPath(a.content_category))
+          }}
+        />
+      )}
 
       {notice && <p className="notice" onClick={() => setNotice(null)}>{notice}</p>}
       {actionError && <p className="error">{actionError.message}</p>}

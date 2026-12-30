@@ -17,7 +17,7 @@ type PollRow = {
 }
 type RideSchool = {
   school: School
-  post_state: 'sent' | 'closed' | null
+  post_state: 'sent' | 'closed' | 'cancelled' | null
   riders: number
   seats: number
   available: string[]
@@ -358,8 +358,8 @@ function PollView({ pollId }: { pollId: string }) {
                   <strong>{fmtRide(ride.ride_date)}</strong>
                   <span className="muted small"> · {RIDE_TYPE[ride.ride_type]}</span>
                 </div>
-                <span className={`badge ${open ? 'state-sent' : s.post_state ? 'state-closed' : 'state-scheduled'}`}>
-                  {open ? 'Signups open' : s.post_state ? 'Signups closed' : 'Not posted yet'}
+                <span className={`badge ${open ? 'state-sent' : s.post_state === 'cancelled' ? 'state-cancelled' : s.post_state ? 'state-closed' : 'state-scheduled'}`}>
+                  {open ? 'Signups open' : s.post_state === 'cancelled' ? 'Ride cancelled' : s.post_state ? 'Signups closed' : 'Not posted yet'}
                 </span>
               </div>
 

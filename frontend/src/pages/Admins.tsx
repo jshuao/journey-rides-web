@@ -7,6 +7,9 @@ import { fmtDateTime } from '../format'
 type AdminRow = {
   id: number
   username: string
+  display_name: string | null
+  phone: string | null
+  is_poc: boolean
   is_active: boolean
   must_change_password: boolean
   created_at: string
@@ -22,6 +25,7 @@ export default function Admins() {
   const [adding, setAdding] = useState(false)
   const [creds, setCreds] = useState<Credentials | null>(null)
   const [confirming, setConfirming] = useState<{ id: number; action: 'reset' | 'deactivate' } | null>(null)
+  const [editing, setEditing] = useState<AdminRow | null>(null)
 
   const { data, isPending, error } = useQuery({
     queryKey: ['admins'],
@@ -52,7 +56,10 @@ export default function Admins() {
       <header className="page-title page-title-row">
         <div>
           <h1>Admins</h1>
-          <p>Everyone who can sign in to this site. Admins can add others, reset passwords and turn accounts off.</p>
+          <p>
+            Everyone who can sign in to this site. Admins with a phone number show up in the on-site POC list on
+            Announcements.
+          </p>
         </div>
         {!adding && !creds && <button onClick={() => setAdding(true)}>Add admin</button>}
       </header>
@@ -69,6 +76,19 @@ export default function Admins() {
         />
       )}
 
+      {editing && (
+        <EditContact
+          admin={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            refresh()
+            qc.invalidateQueries({ queryKey: ['pocs'] })
+            qc.invalidateQueries({ queryKey: ['me'] })
+          }}
+        />
+      )}
+
       {isPending && <p className="muted">Loading…</p>}
       {error && <p className="error">{error.message}</p>}
       {actionError && <p className="error">{actionError.message}</p>}
@@ -78,6 +98,8 @@ export default function Admins() {
           <thead>
             <tr>
               <th>Admin</th>
+              <th>Phone</th>
+              <th>POC list</th>
               <th>Status</th>
               <th>Last sign-in</th>
               <th>Added</th>
@@ -92,9 +114,20 @@ export default function Admins() {
                   <td className="cell-title">
                     <div className="admin-name">
                       <span className="avatar small-avatar">{a.username[0].toUpperCase()}</span>
-                      <strong>{a.username}</strong>
+                      <span className="admin-names">
+                        <strong>{a.display_name || a.username}</strong>
+                        {a.display_name && <span className="muted small">{a.username}</span>}
+                      </span>
                       {a.is_you && <span className="badge subtle">You</span>}
                     </div>
+                  </td>
+                  <td data-label="Phone">
+                    {a.phone ? <a className="phone-link" href={`tel:${a.phone}`}>{a.phone}</a> : <span className="muted small">None</span>}
+                  </td>
+                  <td data-label="POC list" className="small">
+                    {!a.is_active ? <span className="muted">No</span>
+                      : !a.phone ? <span className="muted">Needs a phone</span>
+                      : a.is_poc ? 'Listed' : <span className="muted">Hidden</span>}
                   </td>
                   <td data-label="Status">
                     {!a.is_active ? (
@@ -111,9 +144,7 @@ export default function Admins() {
                     {a.created_by && <> · by {a.created_by}</>}
                   </td>
                   <td className="row-actions">
-                    {a.is_you ? (
-                      <span className="muted small">Manage on Account</span>
-                    ) : asking ? (
+                    {asking ? (
                       <span className="confirm-inline">
                         {asking === 'reset'
                           ? `Give ${a.username} a new temporary password?`
@@ -127,8 +158,11 @@ export default function Admins() {
                         </button>
                         <button className="link" onClick={() => setConfirming(null)}>Cancel</button>
                       </span>
+                    ) : a.is_you ? (
+                      <button className="link" onClick={() => setEditing(a)}>Edit contact</button>
                     ) : a.is_active ? (
                       <>
+                        <button className="link" onClick={() => setEditing(a)}>Edit contact</button>
                         <button className="link" onClick={() => setConfirming({ id: a.id, action: 'reset' })}>Reset password</button>
                         <button className="link danger-link" onClick={() => setConfirming({ id: a.id, action: 'deactivate' })}>Deactivate</button>
                       </>
@@ -148,8 +182,10 @@ export default function Admins() {
 
 function AddAdmin({ onCancel, onCreated }: { onCancel: () => void; onCreated: (c: Credentials) => void }) {
   const [username, setUsername] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const create = useMutation({
-    mutationFn: () => api<Credentials>('/api/admins', 'POST', { username }),
+    mutationFn: () => api<Credentials>('/api/admins', 'POST', { username, display_name: name, phone }),
     onSuccess: onCreated,
   })
   const submit = (e: FormEvent) => {
@@ -180,6 +216,17 @@ function AddAdmin({ onCancel, onCreated }: { onCancel: () => void; onCreated: (c
           title="3–32 characters: letters, numbers, dots, dashes or underscores"
         />
       </label>
+      <div className="row">
+        <label className="grow">
+          Name (optional)
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Jamie Park" maxLength={60} autoComplete="off" />
+        </label>
+        <label className="grow">
+          Phone (optional)
+          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="404-555-1234" autoComplete="off" />
+        </label>
+      </div>
+      <p className="hint">With a phone number they can be picked as a ride's on-site POC.</p>
       {create.error && <p className="error small">{create.error.message}</p>}
       <div className="actions">
         <button type="submit" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create admin'}</button>
@@ -221,6 +268,71 @@ function CredentialsCard({ creds, onDone }: { creds: Credentials; onDone: () => 
         <button className="secondary" onClick={copy}><CopyIcon size={16} /> {copied ? 'Copied' : 'Copy sign-in details'}</button>
         <button onClick={onDone}>Done</button>
       </div>
+    </div>
+  )
+}
+
+export function ContactFields({ name, phone, isPoc, setName, setPhone, setIsPoc }: {
+  name: string
+  phone: string
+  isPoc: boolean
+  setName: (v: string) => void
+  setPhone: (v: string) => void
+  setIsPoc: (v: boolean) => void
+}) {
+  return (
+    <>
+      <label>
+        Name
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Jamie Park" maxLength={60} autoComplete="name" />
+      </label>
+      <label>
+        Phone
+        <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="404-555-1234" autoComplete="tel" />
+      </label>
+      <label className="checkbox">
+        <input type="checkbox" checked={isPoc} onChange={(e) => setIsPoc(e.target.checked)} />
+        Show in the on-site POC list
+      </label>
+      {isPoc && (
+        <p className="hint">
+          {phone.trim()
+            ? `Picked as POC, the posts say "Onsite POC: ${name.trim() || 'Name'}, ${phone.trim()}".`
+            : 'Add a phone number to appear in the list.'}
+        </p>
+      )}
+    </>
+  )
+}
+
+function EditContact({ admin, onClose, onSaved }: { admin: AdminRow; onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState(admin.display_name ?? '')
+  const [phone, setPhone] = useState(admin.phone ?? '')
+  const [isPoc, setIsPoc] = useState(admin.is_poc)
+  const save = useMutation({
+    mutationFn: () => api(`/api/admins/${admin.id}/profile`, 'PUT', { display_name: name, phone, is_poc: isPoc }),
+    onSuccess: onSaved,
+  })
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <form
+        className="modal card"
+        role="dialog"
+        aria-label={`Contact details for ${admin.username}`}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          save.mutate()
+        }}
+      >
+        <h2>{admin.is_you ? 'Your contact details' : `Contact details · ${admin.username}`}</h2>
+        <ContactFields name={name} phone={phone} isPoc={isPoc} setName={setName} setPhone={setPhone} setIsPoc={setIsPoc} />
+        {save.error && <p className="error small">{save.error.message}</p>}
+        <div className="row tight modal-foot">
+          <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</button>
+        </div>
+      </form>
     </div>
   )
 }

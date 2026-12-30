@@ -30,3 +30,9 @@ CREATE INDEX IF NOT EXISTS idx_web_sessions_admin ON web.sessions (admin_id);
 -- that has to be replaced at first sign-in.
 ALTER TABLE web.admin_users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE web.admin_users ADD COLUMN IF NOT EXISTS created_by TEXT;
+
+-- Contact details: the name and phone used when an admin is picked as a
+-- ride's on-site POC. Admins with a phone appear in the POC list.
+ALTER TABLE web.admin_users ADD COLUMN IF NOT EXISTS display_name TEXT;
+ALTER TABLE web.admin_users ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE web.admin_users ADD COLUMN IF NOT EXISTS is_poc BOOLEAN NOT NULL DEFAULT TRUE;

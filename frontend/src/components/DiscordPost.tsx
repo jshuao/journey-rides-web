@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { fmtDateTime, STATE_LABELS, toEasternInput } from '../format'
 import type { Post, State } from '../types'
 import AutoTextarea from './AutoTextarea'
+import { TrashIcon } from './Icons'
 
 // What the bot lets you change in each state (see announcement_service.EDITABLE)
 const EDITABLE: Record<State, { send: boolean; end: boolean }> = {
@@ -79,6 +80,8 @@ export function UnsavedBar({ note, error, pending, onDiscard, children }: {
 type Props = {
   post: Post
   label?: string
+  /** Show the delete button (default true) */
+  deletable?: boolean
   /** Weekly posts can also be saved back into their template */
   allowTemplate?: boolean
   footer?: ReactNode
@@ -93,7 +96,13 @@ const fromPost = (p: Post): Draft => ({
   end_at: toEasternInput(p.end_at),
 })
 
-export default function DiscordPost({ post, label, allowTemplate, footer }: Props) {
+export function deleteMessage(post: { title: string; state: State }): string {
+  return post.state === 'scheduled'
+    ? `Delete "${post.title}"? It won't be posted.`
+    : `Delete "${post.title}"? This removes the Discord post, its admin dashboard and every signup. It can't be undone.`
+}
+
+export default function DiscordPost({ post, label, allowTemplate, footer, deletable = true }: Props) {
   const qc = useQueryClient()
   const original = fromPost(post)
   const [draft, setDraft] = useState<Draft>(original)
@@ -107,10 +116,19 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
   if (can.end && draft.end_at !== original.end_at) changes.end_at = draft.end_at
   const dirty = Object.keys(changes).length > 0
 
-  // Pick up changes made elsewhere (refetches) while nothing is being edited
+  // Pick up changes made elsewhere (refetches, e.g. a new POC): fields that
+  // haven't been edited here take the new value, edited ones are kept.
   const key = [post.title, post.content, post.send_at, post.end_at].join('\u0000')
+  const lastServer = useRef(original)
   useEffect(() => {
-    if (!dirty) setDraft(fromPost(post))
+    const prev = lastServer.current
+    const next = fromPost(post)
+    lastServer.current = next
+    setDraft((d) => {
+      const merged = { ...d }
+      for (const k of Object.keys(next) as (keyof Draft)[]) if (d[k] === prev[k]) merged[k] = next[k]
+      return merged
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
@@ -135,6 +153,16 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
     },
   })
 
+  const remove = useMutation({
+    mutationFn: () => api(`/api/announcements/${post.id}`, 'DELETE'),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['section'] })
+      qc.invalidateQueries({ queryKey: ['shortfall'] })
+      qc.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+  const cancelled = !!post.cancelled_at
+
   const set = (k: keyof Draft, v: string) => {
     setSaved(null)
     setDraft((d) => ({ ...d, [k]: v }))
@@ -151,14 +179,30 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
   )
 
   return (
-    <div className={`post-card state-${post.state} ${dirty ? 'dirty' : ''}`}>
+    <div className={`post-card state-${post.state} ${cancelled ? 'cancelled' : ''} ${dirty ? 'dirty' : ''}`}>
       <div className="post-head">
         <div>
           {label && <strong>{label}</strong>}
-          <span className={`badge state-${post.state}`}>{STATE_LABELS[post.state]}</span>
+          {cancelled ? (
+            <span className="badge state-cancelled" title={post.cancelled_by ? `Cancelled by ${post.cancelled_by}` : undefined}>Cancelled</span>
+          ) : (
+            <span className={`badge state-${post.state}`}>{STATE_LABELS[post.state]}</span>
+          )}
           {dirty && <span className="badge warn-badge">Unsaved</span>}
         </div>
+        {deletable && (
+          <button
+            className="icon-button"
+            title="Delete this announcement"
+            aria-label="Delete this announcement"
+            disabled={remove.isPending}
+            onClick={() => window.confirm(deleteMessage(post)) && remove.mutate()}
+          >
+            <TrashIcon size={16} />
+          </button>
+        )}
       </div>
+      {remove.error && <p className="error small">{remove.error.message}</p>}
 
       <DiscordFrame when={when}>
         <input
@@ -169,7 +213,9 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
           aria-label="Title"
         />
 
-        {post.reactable &&
+        {cancelled ? (
+          <div className="dc-line"><strong>❌ This ride has been cancelled.</strong>{post.cancel_reason ? ` ${post.cancel_reason}` : ''}</div>
+        ) : post.reactable &&
           (can.end ? (
             <label className="dc-inline-time">
               ⏳ Requests close
@@ -188,7 +234,7 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
           aria-label="Body"
         />
 
-        {!post.reactable && can.end && (
+        {!post.reactable && can.end && !cancelled && (
           <label className="dc-inline-time">
             Ends
             <input type="datetime-local" value={draft.end_at} onChange={(e) => set('end_at', e.target.value)} />
@@ -196,7 +242,7 @@ export default function DiscordPost({ post, label, allowTemplate, footer }: Prop
           </label>
         )}
 
-        {post.reactable && <DiscordButtons closed={post.state === 'closed'} />}
+        {post.reactable && !cancelled && <DiscordButtons closed={post.state === 'closed'} />}
       </DiscordFrame>
 
       {dirty && (

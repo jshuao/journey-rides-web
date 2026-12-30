@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { useMe } from '../auth'
+import { useMe, type Me } from '../auth'
+import { ContactFields } from './Admins'
 
 export default function Account() {
   const me = useMe()
@@ -43,6 +44,7 @@ export default function Account() {
             : `Signed in as ${me.data?.username}`}
         </p>
       </header>
+      {!firstTime && me.data && <ContactCard me={me.data} />}
       <form className="card narrow" onSubmit={submit}>
         <h2>{firstTime ? 'Set your password' : 'Change password'}</h2>
         <label>
@@ -63,5 +65,37 @@ export default function Account() {
         <button type="submit" disabled={change.isPending}>{firstTime ? 'Set password and continue' : 'Change password'}</button>
       </form>
     </section>
+  )
+}
+
+function ContactCard({ me }: { me: Me }) {
+  const qc = useQueryClient()
+  const [name, setName] = useState(me.display_name ?? '')
+  const [phone, setPhone] = useState(me.phone ?? '')
+  const [isPoc, setIsPoc] = useState(me.is_poc)
+  const save = useMutation({
+    mutationFn: () => api(`/api/admins/${me.id}/profile`, 'PUT', { display_name: name, phone, is_poc: isPoc }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['me'] })
+      qc.invalidateQueries({ queryKey: ['pocs'] })
+      qc.invalidateQueries({ queryKey: ['admins'] })
+    },
+  })
+  const dirty = name !== (me.display_name ?? '') || phone !== (me.phone ?? '') || isPoc !== me.is_poc
+
+  return (
+    <form
+      className="card narrow"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save.mutate()
+      }}
+    >
+      <h2>Contact details</h2>
+      <ContactFields name={name} phone={phone} isPoc={isPoc} setName={setName} setPhone={setPhone} setIsPoc={setIsPoc} />
+      {save.error && <p className="error">{save.error.message}</p>}
+      {save.isSuccess && !dirty && <p className="success">Saved.</p>}
+      <button type="submit" disabled={save.isPending || !dirty}>Save contact details</button>
+    </form>
   )
 }

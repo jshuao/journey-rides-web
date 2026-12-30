@@ -25,7 +25,7 @@ async def shortfall(_: Admin = Depends(current_admin)):
         """
         SELECT id, title, state, content_category, ride_date, send_at, end_at
         FROM announcements
-        WHERE reactable
+        WHERE reactable AND cancelled_at IS NULL
           AND (state IN ('scheduled', 'sent')
                OR (state = 'closed' AND (
                      ride_date >= (NOW() AT TIME ZONE 'America/New_York')::date

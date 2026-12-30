@@ -59,7 +59,15 @@ async def logout(request: Request, response: Response):
 
 @router.get("/me")
 async def me(admin: Admin = Depends(signed_in_admin)):
-    return {"username": admin.username, "must_change_password": admin.must_change_password}
+    row = await fetchone("SELECT display_name, phone, is_poc FROM web.admin_users WHERE id = $1", admin.id)
+    return {
+        "id": admin.id,
+        "username": admin.username,
+        "must_change_password": admin.must_change_password,
+        "display_name": row["display_name"] if row else None,
+        "phone": row["phone"] if row else None,
+        "is_poc": row["is_poc"] if row else True,
+    }
 
 
 @router.post("/password")

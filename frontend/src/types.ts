@@ -17,9 +17,18 @@ export type AnnouncementSummary = {
   seats: number
 }
 
-export type Announcement = Omit<AnnouncementSummary, 'drivers' | 'riders' | 'seats'> & {
-  content: string
+export type Cancellation = {
+  cancelled_at: string | null
+  cancelled_by?: string | null
+  cancel_reason?: string | null
 }
+
+export type Announcement = Omit<AnnouncementSummary, 'drivers' | 'riders' | 'seats'> & Cancellation & {
+  content: string
+  service_week_id: string | null
+}
+
+export type Poc = { id: number; name: string; phone: string; label: string }
 
 export type Entry = {
   user_id: string
@@ -86,6 +95,9 @@ export type Post = {
   ride_date: string | null
   series_slot: Slot | null
   service_week_id: string | null
+  cancelled_at: string | null
+  cancelled_by: string | null
+  cancel_reason: string | null
   drivers: number
   riders: number
   seats: number
